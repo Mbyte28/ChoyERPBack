@@ -42,6 +42,8 @@ public sealed record InventoryMovementDto(
     Guid? ProjectId,
     string? ProjectCode,
     string? ProjectName,
+    Guid? WorkOrderId,
+    string? WorkOrderCode,
     string? Notes,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

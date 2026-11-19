@@ -1,8 +1,9 @@
 # ChoyERP — Backend
 
 Backend interno del ERP de CHOY. Implementa la **Fase 1**, el módulo de
-**Contrataciones**, el de **Almacén**, el de **Ventas e instalaciones** y el de
-**Equipos instalados y su seguimiento** definidos en
+**Contrataciones**, el de **Almacén**, el de **Ventas e instalaciones**, el de
+**Equipos instalados y su seguimiento** y el de **Visitas técnicas y
+mantenimiento** definidos en
 [`ERP_CHOY_Especificacion_Backend.md`](ERP_CHOY_Especificacion_Backend.md):
 
 - Estructura base de la solución y manejo consistente de errores.
@@ -15,12 +16,14 @@ Backend interno del ERP de CHOY. Implementa la **Fase 1**, el módulo de
 - Ventas de equipos con descuento de stock al confirmar.
 - Instalaciones derivadas de una venta o de un proyecto.
 - Equipos instalados con su ficha técnica e historial de estados operativos.
+- Visitas técnicas e inspecciones de equipos con mediciones.
+- Planes de mantenimiento preventivo y órdenes de trabajo con repuestos.
 - Documentación OpenAPI / Swagger UI.
 - Migraciones de base de datos y seed inicial.
 
-> **Estado:** Fase 1, Contrataciones, Almacén, Ventas e instalaciones y Equipos
-> instalados. Los módulos de ingeniería y mantenimiento se incorporarán en las
-> siguientes fases sobre esta misma estructura.
+> **Estado:** Fase 1, Contrataciones, Almacén, Ventas e instalaciones, Equipos
+> instalados y Visitas y mantenimiento. Ingeniería y documentación técnica se
+> incorporarán en la siguiente fase sobre esta misma estructura.
 
 ---
 
@@ -68,10 +71,10 @@ ChoyERP.Api ──────────────► ChoyERP.Infrastructure
 ```
 src/
   ChoyERP.Domain/
-    Entities/{Users,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Auditing}
+    Entities/{Users,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Maintenance,Auditing}
   ChoyERP.Application/
     Common/{Exceptions,Extensions,Interfaces,Models,Security}
-    Features/{Auth,Users,Roles,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment}
+    Features/{Auth,Users,Roles,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Maintenance}
   ChoyERP.Infrastructure/
     Persistence/{Configurations,Migrations,Seed}
     Identity/  Auditing/
@@ -196,16 +199,22 @@ deja las claves sensibles vacías a propósito.
 | Ventas | `sales.read`, `sales.create`, `sales.update`, `sales.confirm`, `sales.deliver`, `sales.complete`, `sales.cancel` |
 | Instalaciones | `installations.read`, `installations.create`, `installations.update`, `installations.complete`, `installations.cancel` |
 | Equipos instalados | `equipment.read`, `equipment.create`, `equipment.update`, `equipment.change_status` |
+| Visitas técnicas | `visits.read`, `visits.create`, `visits.update`, `visits.complete`, `visits.cancel` |
+| Mantenimiento | `maintenance.read`, `maintenance.create`, `maintenance.update`, `maintenance.deactivate` |
+| Órdenes de trabajo | `work_orders.read`, `work_orders.create`, `work_orders.update`, `work_orders.schedule`, `work_orders.start`, `work_orders.complete`, `work_orders.cancel`, `work_orders.parts` |
 
 `Administrador` recibe todos los permisos al sembrarse. `Comercial` recibe el
-flujo completo de contrataciones y de ventas (registro, confirmación y cierre) y
-registra los equipos instalados; `Ingeniería` consulta solicitudes, cotizaciones,
-contratos, proyectos, almacén, ventas e instalaciones, actualiza proyectos y
-equipos, y cambia el estado operativo de los equipos; `Almacenero` gestiona el
-catálogo y los movimientos de inventario, registra la entrega de ventas y
-consulta los equipos; `Técnico` consulta proyectos, existencias y ventas, y
-edita, inicia y completa instalaciones, además de editar equipos y cambiar su
-estado.
+flujo completo de contrataciones y de ventas (registro, confirmación y cierre),
+registra los equipos instalados y consulta visitas, planes y órdenes de trabajo;
+`Ingeniería` consulta solicitudes, cotizaciones, contratos, proyectos, almacén,
+ventas e instalaciones, actualiza proyectos y equipos, cambia el estado
+operativo de los equipos, programa y completa visitas, y crea y programa planes
+y órdenes de trabajo; `Almacenero` gestiona el catálogo y los movimientos de
+inventario, registra la entrega de ventas y consulta los equipos y las órdenes
+de trabajo; `Técnico` consulta proyectos, existencias y ventas, edita, inicia y
+completa instalaciones, edita equipos y cambia su estado, programa y ejecuta
+visitas con inspecciones, y crea, programa, inicia, completa y anula órdenes de
+trabajo con sus repuestos.
 
 > Al incorporar permisos nuevos, vuelva a ejecutar el seed (`Seed:Enabled=true`)
 > una vez para registrarlos y asignarlos a los roles del sistema.
@@ -405,6 +414,9 @@ Reglas del flujo:
   `quantityDelta` quedan congelados en cada movimiento para construir el kardex.
 - `totalCost` lleva signo: positivo en entradas y negativo en salidas o
   faltantes de un ajuste.
+- Las salidas generadas al completar una orden de trabajo guardan `workOrderId`
+  y usan el código `OT-xxxxx` como referencia; se consultan en el kardex del
+  artículo y en el detalle de la orden.
 - Un artículo inactivo no admite movimientos y no puede desactivarse mientras
   tenga existencia. La unidad de medida tampoco cambia si ya hay movimientos
   registrados (devuelve `409`).
@@ -542,6 +554,123 @@ Reglas del flujo:
 |---|---|
 | Estado de equipo | `Operational`, `UnderMaintenance`, `OutOfService`, `Retired` |
 
+### Visitas técnicas
+
+Visitas a instalaciones con inspecciones de los equipos instalados. Los códigos
+se generan automáticamente con el prefijo `VIS-`.
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| GET | `/api/visits` | `visits.read` |
+| GET | `/api/visits/{id}` | `visits.read` |
+| POST | `/api/visits` | `visits.create` |
+| PUT | `/api/visits/{id}` | `visits.update` |
+| POST | `/api/visits/{id}/inspections` | `visits.complete` |
+| POST | `/api/visits/{id}/complete` | `visits.complete` |
+| POST | `/api/visits/{id}/cancel` | `visits.cancel` |
+
+Reglas del flujo:
+
+- La visita se programa sobre una instalación de un cliente activo y con un
+  trabajador responsable activo; el cliente y la instalación se heredan.
+- Ciclo de vida: `Scheduled → Completed` y `Scheduled → Cancelled`.
+- Una visita completada o anulada no se puede editar ni volver a completar o
+  anular.
+- Solo se pueden registrar inspecciones mientras la visita está `Scheduled`. El
+  equipo debe pertenecer a la instalación de la visita, no puede estar `Retired`
+  y solo se inspecciona **una vez por visita**.
+- Completar la visita exige un resultado y registra la fecha real (por defecto,
+  hoy). La fecha de la visita no puede ser futura.
+- La anulación exige un motivo. Las visitas no se eliminan: conservan su
+  historial de inspecciones.
+
+| Catálogo | Valores |
+|---|---|
+| `purpose` | `Preventive`, `Corrective`, `Inspection`, `Other` |
+| Estado de visita | `Scheduled`, `Completed`, `Cancelled` |
+| `result` de inspección | `Pass`, `PassWithObservations`, `Fail` |
+
+### Planes de mantenimiento
+
+Programación de mantenimiento preventivo por instalación o por equipo. Los
+códigos se generan automáticamente con el prefijo `MNT-`.
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| GET | `/api/maintenance/plans` | `maintenance.read` |
+| GET | `/api/maintenance/plans/{id}` | `maintenance.read` |
+| POST | `/api/maintenance/plans` | `maintenance.create` |
+| PUT | `/api/maintenance/plans/{id}` | `maintenance.update` |
+| PATCH | `/api/maintenance/plans/{id}/status` | `maintenance.deactivate` |
+| POST | `/api/maintenance/plans/{id}/work-orders` | `work_orders.create` |
+
+Reglas del flujo:
+
+- El plan se crea sobre una instalación de un cliente activo. Si se indica
+  equipo, debe pertenecer a esa instalación y no estar dado de baja; sin equipo
+  el plan cubre la instalación completa.
+- `nextDueDate` es opcional y, si se omite, se usa `startDate`. No puede ser
+  anterior al inicio ni posterior al fin de vigencia.
+- `intervalDays` solo aplica a la frecuencia `Custom` y debe ser mayor que cero;
+  en las demás frecuencias se ignora y se guarda nulo.
+- La próxima fecha se **avanza automáticamente** al completar una orden de
+  trabajo del plan, saltando los ciclos ya cubiertos. Si supera `endDate`, el
+  plan se desactiva.
+- Un plan vencido por su fecha de fin no se puede reactivar hasta actualizar su
+  vigencia.
+- Un plan solo admite **una orden de trabajo activa** a la vez.
+- Al generar una orden desde el plan, si no se indica fecha se usa
+  `nextDueDate` (o la fecha de hoy si el plan está vencido); si no se indica
+  responsable se hereda el del plan. La orden es siempre preventiva y hereda
+  instalación y equipo.
+
+| Catálogo | Valores |
+|---|---|
+| `frequency` | `Monthly`, `Quarterly`, `Semiannual`, `Annual`, `Custom` |
+
+### Órdenes de trabajo
+
+Órdenes preventivas y correctivas con diagnóstico, actividades y repuestos
+consumidos. Los códigos se generan automáticamente con el prefijo `OT-`.
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| GET | `/api/work-orders` | `work_orders.read` |
+| GET | `/api/work-orders/{id}` | `work_orders.read` |
+| POST | `/api/work-orders` | `work_orders.create` |
+| PUT | `/api/work-orders/{id}` | `work_orders.update` |
+| POST | `/api/work-orders/{id}/schedule` | `work_orders.schedule` |
+| POST | `/api/work-orders/{id}/start` | `work_orders.start` |
+| POST | `/api/work-orders/{id}/complete` | `work_orders.complete` |
+| POST | `/api/work-orders/{id}/cancel` | `work_orders.cancel` |
+| POST | `/api/work-orders/{id}/parts` | `work_orders.parts` |
+| DELETE | `/api/work-orders/{id}/parts/{partId}` | `work_orders.parts` |
+
+Reglas del flujo:
+
+- Una orden sin plan exige instalación, trabajador responsable, tipo y título.
+  Una orden con plan exige que el plan esté activo y vigente, hereda
+  instalación, equipo y responsable, y **debe ser preventiva**.
+- Ciclo de vida: `Open → Scheduled → InProgress → Completed`, y
+  `Open`/`Scheduled`/`InProgress → Cancelled`.
+- Sin `scheduledDate` la orden nace `Open`; con fecha nace `Scheduled`. La fecha
+  programada no puede ser anterior a la de reporte y esta no puede ser futura.
+- Solo se edita una orden `Open` o `Scheduled`. El equipo de una orden
+  preventiva se hereda del plan y no se puede cambiar.
+- Solo se completa una orden **en curso** y se exigen diagnóstico y
+  actividades. La fecha de fin no puede ser futura ni anterior al inicio.
+- Al completar se valida la existencia de todos los repuestos, se descuenta el
+  stock al costo promedio vigente, se generan movimientos `Exit` vinculados a la
+  orden (`workOrderId`) con `reference = OT-xxxxx` y se avanza el plan asociado.
+- Los repuestos se agregan mientras la orden no esté finalizada. No se admiten
+  artículos inactivos ni repetidos; quitar una línea no altera el stock.
+- La anulación exige motivo y solo aplica a órdenes no completadas.
+
+| Catálogo | Valores |
+|---|---|
+| `type` | `Preventive`, `Corrective` |
+| Estado de orden | `Open`, `Scheduled`, `InProgress`, `Completed`, `Cancelled` |
+
 ### Listados
 
 Los listados aceptan `page` (1..n), `pageSize` (máx. 100), `search`,
@@ -571,6 +700,9 @@ Ordenamientos admitidos:
 - Ventas: `createdAt` (por defecto), `code`, `saleDate`, `status`, `total`, `clientName`
 - Instalaciones: `scheduledDate` (por defecto), `code`, `status`, `clientName`, `createdAt`
 - Equipos: `installedDate` (por defecto), `code`, `name`, `status`, `warrantyEndDate`, `clientName`, `createdAt`
+- Visitas: `scheduledDate` (por defecto), `code`, `status`, `visitDate`, `clientName`, `createdAt`
+- Planes de mantenimiento: `nextDueDate` (por defecto), `code`, `name`, `frequency`, `clientName`, `createdAt`
+- Órdenes de trabajo: `reportedDate` (por defecto), `code`, `status`, `priority`, `type`, `completedDate`, `scheduledDate`, `clientName`, `createdAt`
 
 Además, los listados aceptan filtros específicos:
 
@@ -585,10 +717,19 @@ Además, los listados aceptan filtros específicos:
 | Ventas | `status`, `clientId`, `projectId`, `fromDate`, `toDate` (por fecha de venta) |
 | Instalaciones | `status`, `clientId`, `saleId`, `projectId`, `technicianWorkerId`, `fromDate`, `toDate` (por fecha programada) |
 | Equipos | `status`, `clientId`, `installationId`, `inventoryItemId`, `underWarranty`, `fromDate`, `toDate` (por fecha de instalación) |
+| Visitas | `status`, `purpose`, `clientId`, `installationId`, `responsibleWorkerId`, `fromDate`, `toDate` (por fecha programada) |
+| Planes de mantenimiento | `isActive`, `frequency`, `clientId`, `installationId`, `equipmentId`, `overdue`, `dueFrom`, `dueTo` (por próxima fecha) |
+| Órdenes de trabajo | `status`, `type`, `priority`, `clientId`, `installationId`, `equipmentId`, `maintenancePlanId`, `assignedWorkerId`, `overdue`, `fromDate`, `toDate` (por fecha programada) |
 
 En equipos, `search` cubre código, nombre, número de serie, ubicación, cliente,
 instalación y artículo; `underWarranty=true` devuelve solo equipos con garantía
 vigente y `false` los vencidos o sin garantía.
+
+En visitas, `search` cubre código, cliente, instalación, motivo y responsable. En
+planes cubre código, nombre, descripción, cliente, instalación y equipo; en
+órdenes cubre además el plan de origen y el trabajador asignado. `overdue=true`
+devuelve planes activos con la próxima fecha vencida y órdenes no finalizadas con
+la fecha programada vencida.
 
 ---
 
@@ -600,7 +741,9 @@ Esquema en `snake_case` generado con migraciones de EF Core:
 `refresh_tokens`, `workers`, `clients`, `client_addresses`, `audit_logs`,
 `project_requests`, `quotes`, `quote_items`, `contracts`, `projects`,
 `inventory_items`, `inventory_movements`, `sales`, `sale_items`,
-`installations`, `installed_equipment`, `equipment_status_changes`.
+`installations`, `installed_equipment`, `equipment_status_changes`,
+`technical_visits`, `equipment_inspections`, `inspection_measurements`,
+`maintenance_plans`, `work_orders`, `work_order_parts`.
 
 ### Comandos
 
@@ -638,6 +781,8 @@ ejecutar `dotnet ef`.
 - Una cuenta por trabajador (índice único en `users.worker_id`).
 - Códigos de solicitud, cotización, contrato, proyecto, artículo y movimiento únicos.
 - Códigos de venta (`VEN-`), instalación (`INS-`) y equipo (`EQP-`) únicos.
+- Códigos de visita (`VIS-`), plan de mantenimiento (`MNT-`) y orden de trabajo
+  (`OT-`) únicos.
 - Una sola cotización en borrador por solicitud y una sola aceptada.
 - Un solo contrato por cotización y un solo proyecto por contrato.
 - Una sola instalación por venta y una sola por proyecto; el *check constraint*
@@ -647,14 +792,20 @@ ejecutar `dotnet ef`.
 - La garantía de un equipo no vence antes de su instalación
   (`ck_installed_equipment_warranty`) y el historial no admite transiciones al
   mismo estado (`ck_equipment_status_changes_transition`).
+- Un equipo no se inspecciona dos veces en la misma visita
+  (`visit_id`, `equipment_id`) y una orden no repite el mismo artículo de
+  almacén (`work_order_id`, `inventory_item_id`).
+- Las cantidades de repuestos y los intervalos personalizados son mayores que
+  cero, y los importes de mantenimiento no son negativos.
 - Importes y cantidades validados en API y protegidos con *check constraints*
   en PostgreSQL (`quantity > 0`, avance entre 0 y 100, tasa de impuesto entre
   0 y 1, importes de venta no negativos).
 - Existencia, stock mínimo y costo promedio no negativos; cada movimiento es
   coherente con su kardex (`stock_before`/`stock_after`).
 - Borrado en cascada de sesiones, líneas de cotización, líneas de venta,
-  movimientos de almacén, historial de estados de equipos y relaciones
-  rol/permiso. El proyecto o la venta asociados a un movimiento se conservan con
+  movimientos de almacén, historial de estados de equipos, inspecciones y
+  mediciones de visitas, y repuestos de órdenes. El proyecto, la venta o la
+  orden de trabajo asociados a un movimiento se conservan con
   `ON DELETE SET NULL`; el cliente, la instalación y el artículo de un equipo se
   conservan con `ON DELETE RESTRICT`.
 - Desactivar un trabajador con cuenta activa devuelve `409`.
@@ -688,6 +839,13 @@ Se registran en `audit_logs` los eventos relevantes sin datos sensibles:
 - `installations.created`, `installations.updated`, `installations.started`,
   `installations.completed`, `installations.cancelled`
 - `equipment.created`, `equipment.updated`, `equipment.status_changed`
+- `visits.created`, `visits.updated`, `visits.inspection_recorded`,
+  `visits.completed`, `visits.cancelled`
+- `maintenance.plans.created`, `maintenance.plans.updated`,
+  `maintenance.plans.activated`, `maintenance.plans.deactivated`
+- `work_orders.created`, `work_orders.updated`, `work_orders.scheduled`,
+  `work_orders.started`, `work_orders.completed`, `work_orders.cancelled`
+- `work_orders.part_added`, `work_orders.part_removed`
 
 Cada registro incluye usuario, correo, IP, user agent, entidad afectada y
 detalle. Los intentos fallidos de login también se registran.
@@ -700,7 +858,7 @@ detalle. Los intentos fallidos de login también se registran.
 dotnet test
 ```
 
-Cobertura actual (71 pruebas):
+Cobertura actual (106 pruebas):
 
 - Política de contraseñas, BCrypt y hash de tokens.
 - Login correcto/incorrecto/cuenta desactivada.
@@ -731,6 +889,22 @@ Cobertura actual (71 pruebas):
   historial inicial y de cambios de estado, bloqueo del estado repetido y del
   estado terminal `Retired`, filtros por estado, cliente, instalación, artículo,
   garantía y fechas, y validaciones de los DTOs.
+- Visitas técnicas: código automático, herencia de cliente e instalación,
+  validación de cliente y responsable activos, registro de inspecciones con
+  mediciones, unicidad de equipo por visita, bloqueo de equipos ajenos o dados
+  de baja, cierre con fecha y resultado, anulación con motivo y filtros por
+  estado, motivo, cliente y rango de fechas.
+- Planes de mantenimiento: código automático, alcance por instalación o equipo,
+  validación de equipo ajeno o retirado, intervalo personalizado, fechas de
+  vigencia, actualización de frecuencia y alcance, activación y bloqueo de
+  reactivación vencida, y filtros por vencimiento, frecuencia, equipo y rango.
+- Órdenes de trabajo: creación manual y desde plan con herencia de instalación,
+  equipo y responsable, reglas de plan activo/vigente y orden preventiva,
+  unicidad de orden activa por plan, ciclo `Open → Scheduled → InProgress →
+  Completed` y anulación, reprogramación y reasignación, edición solo en estados
+  iniciales, repuestos sin duplicados, validación de stock al completar,
+  descuento de existencias, movimientos de salida vinculados y avance de la
+  próxima fecha del plan, y filtros por estado, tipo, vencimiento y fechas.
 
 ---
 
@@ -777,13 +951,26 @@ Cobertura actual (71 pruebas):
     depender del artículo de almacén, que puede cambiar de precio o
     descripción. El historial de estados es inmutable y `Retired` es terminal
     para conservar la trazabilidad de la baja.
+15. **Visita e inspección como documentos separados.** La visita registra el
+    motivo, el responsable y el resultado global; cada equipo inspeccionado
+    guarda su propio resultado y mediciones. Un equipo solo se inspecciona una
+    vez por visita y las mediciones quedan normalizadas para poder compararlas
+    entre visitas.
+16. **Plan de mantenimiento como programación viva.** El plan guarda la próxima
+    fecha y la avanza al completar su orden de trabajo, saltando los ciclos ya
+    cubiertos. Solo admite una orden activa para evitar duplicar el mismo
+    mantenimiento y se desactiva automáticamente al superar su vigencia.
+17. **Repuestos descontados al completar la orden.** Agregar líneas es una
+    intención de consumo sin efecto en almacén; completar es el punto de no
+    retorno que valida la existencia, congela el costo, genera el kardex y avanza
+    el plan en una sola transacción lógica.
 
 ### Simplificaciones conocidas
 
 - El código de cliente se autogenera con el patrón `CLI-00001`. En alta
   concurrencia el índice único protege la integridad, pero puede devolver
   `409`; el cliente puede reintentar. Lo mismo aplica a `SOL-`, `COT-`, `CTR-`,
-  `PRY-`, `ART-`, `MOV-`, `VEN-`, `INS-` y `EQP-`.
+  `PRY-`, `ART-`, `MOV-`, `VEN-`, `INS-`, `EQP-`, `VIS-`, `MNT-` y `OT-`.
 - Los roles del sistema no son editables desde la API; se actualizan por
   seed cuando cambia el catálogo de permisos.
 - El catálogo comercial reutiliza los artículos de almacén: no hay un catálogo
@@ -798,6 +985,14 @@ Cobertura actual (71 pruebas):
   movimientos adicionales.
 - Un equipo no se elimina: se conserva con su historial y se marca como
   `Retired` para reflejar la baja.
+- Las visitas y los planes no se eliminan: se completan, anulan o desactivan
+  para conservar el historial. No hay adjuntos ni firmas digitales todavía.
+- Los repuestos de una orden no reservan stock: la disponibilidad se valida al
+  completar, por lo que dos órdenes podrían competir por la misma existencia.
+  El *check constraint* impide stock negativo y la API devuelve `409`.
+- El mantenimiento preventivo no genera órdenes automáticamente por calendario;
+  el plan debe generar su orden de forma explícita (desde la API o el futuro
+  frontend).
 - Las salidas concurrentes del mismo artículo pueden competir. El *check
   constraint* impide existencias negativas y la API devuelve `409`, pero aún
   no hay bloqueo optimista explícito (por ejemplo, `xmin`).
@@ -809,6 +1004,5 @@ Cobertura actual (71 pruebas):
 ## 11. Siguientes fases
 
 1. Ingeniería y documentación técnica con archivos adjuntos.
-2. Visitas e inspecciones técnicas de los equipos instalados.
-3. Mantenimiento preventivo y correctivo con órdenes de trabajo.
-4. Endpoint de auditoría, pruebas de integración con Testcontainers y CI/CD.
+2. Generación automática de órdenes preventivas por calendario y notificaciones.
+3. Endpoint de auditoría, pruebas de integración con Testcontainers y CI/CD.

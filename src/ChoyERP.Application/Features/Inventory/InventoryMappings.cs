@@ -46,6 +46,8 @@ internal static class InventoryMappings
             movement.ProjectId,
             movement.Project?.Code,
             movement.Project?.Name,
+            movement.WorkOrderId,
+            movement.WorkOrder?.Code,
             movement.Notes,
             movement.CreatedAt,
             movement.UpdatedAt);

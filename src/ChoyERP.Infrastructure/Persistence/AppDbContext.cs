@@ -6,6 +6,7 @@ using ChoyERP.Domain.Entities.Contracting;
 using ChoyERP.Domain.Entities.Equipment;
 using ChoyERP.Domain.Entities.Installations;
 using ChoyERP.Domain.Entities.Inventory;
+using ChoyERP.Domain.Entities.Maintenance;
 using ChoyERP.Domain.Entities.Sales;
 using ChoyERP.Domain.Entities.Users;
 using ChoyERP.Domain.Entities.Workers;
@@ -53,6 +54,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<InstalledEquipment> InstalledEquipment => Set<InstalledEquipment>();
 
     public DbSet<EquipmentStatusChange> EquipmentStatusChanges => Set<EquipmentStatusChange>();
+
+    public DbSet<TechnicalVisit> TechnicalVisits => Set<TechnicalVisit>();
+
+    public DbSet<EquipmentInspection> EquipmentInspections => Set<EquipmentInspection>();
+
+    public DbSet<InspectionMeasurement> InspectionMeasurements => Set<InspectionMeasurement>();
+
+    public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
+
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+
+    public DbSet<WorkOrderPart> WorkOrderParts => Set<WorkOrderPart>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

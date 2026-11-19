@@ -4,6 +4,7 @@ using ChoyERP.Application.Features.Contracting;
 using ChoyERP.Application.Features.Equipment;
 using ChoyERP.Application.Features.Installations;
 using ChoyERP.Application.Features.Inventory;
+using ChoyERP.Application.Features.Maintenance;
 using ChoyERP.Application.Features.Roles;
 using ChoyERP.Application.Features.Sales;
 using ChoyERP.Application.Features.Users;
@@ -34,6 +35,9 @@ public static class DependencyInjection
         services.AddScoped<SaleService>();
         services.AddScoped<InstallationService>();
         services.AddScoped<EquipmentService>();
+        services.AddScoped<TechnicalVisitService>();
+        services.AddScoped<MaintenancePlanService>();
+        services.AddScoped<WorkOrderService>();
 
         return services;
     }

@@ -270,5 +270,6 @@ public sealed class InventoryMovementService(
     private IQueryable<InventoryMovement> MovementQueryWithDetails() =>
         db.InventoryMovements
             .Include(m => m.Item)
-            .Include(m => m.Project);
+            .Include(m => m.Project)
+            .Include(m => m.WorkOrder);
 }

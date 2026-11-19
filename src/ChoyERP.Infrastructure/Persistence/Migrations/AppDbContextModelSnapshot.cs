@@ -1172,6 +1172,10 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid?>("WorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_id");
+
                     b.HasKey("Id")
                         .HasName("pk_inventory_movements");
 
@@ -1194,6 +1198,9 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                     b.HasIndex("Type")
                         .HasDatabaseName("ix_inventory_movements_type");
 
+                    b.HasIndex("WorkOrderId")
+                        .HasDatabaseName("ix_inventory_movements_work_order_id");
+
                     b.HasIndex("ItemId", "MovementDate")
                         .HasDatabaseName("ix_inventory_movements_item_id_movement_date");
 
@@ -1206,6 +1213,550 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_inventory_movements_stock_before", "stock_before >= 0");
 
                             t.HasCheckConstraint("ck_inventory_movements_unit_cost", "unit_cost >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.EquipmentInspection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<string>("Observations")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("observations");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("result");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("VisitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("visit_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_equipment_inspections");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("ix_equipment_inspections_equipment_id");
+
+                    b.HasIndex("Result")
+                        .HasDatabaseName("ix_equipment_inspections_result");
+
+                    b.HasIndex("VisitId")
+                        .HasDatabaseName("ix_equipment_inspections_visit_id");
+
+                    b.HasIndex("VisitId", "EquipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_equipment_inspections_visit_id_equipment_id");
+
+                    b.ToTable("equipment_inspections", (string)null);
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.InspectionMeasurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InspectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inspection_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("unit");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inspection_measurements");
+
+                    b.HasIndex("InspectionId")
+                        .HasDatabaseName("ix_inspection_measurements_inspection_id");
+
+                    b.ToTable("inspection_measurements", (string)null);
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.MaintenancePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("frequency");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
+                    b.Property<int?>("IntervalDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_days");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly>("NextDueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_due_date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("ResponsibleWorkerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("responsible_worker_id");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenance_plans");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_maintenance_plans_client_id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_maintenance_plans_code");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("ix_maintenance_plans_equipment_id");
+
+                    b.HasIndex("InstallationId")
+                        .HasDatabaseName("ix_maintenance_plans_installation_id");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("ix_maintenance_plans_is_active");
+
+                    b.HasIndex("NextDueDate")
+                        .HasDatabaseName("ix_maintenance_plans_next_due_date");
+
+                    b.HasIndex("ResponsibleWorkerId")
+                        .HasDatabaseName("ix_maintenance_plans_responsible_worker_id");
+
+                    b.HasIndex("IsActive", "NextDueDate")
+                        .HasDatabaseName("ix_maintenance_plans_is_active_next_due_date");
+
+                    b.ToTable("maintenance_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_maintenance_plans_dates", "next_due_date >= start_date AND (end_date IS NULL OR end_date >= start_date)");
+
+                            t.HasCheckConstraint("ck_maintenance_plans_interval", "frequency <> 'Custom' OR (interval_days IS NOT NULL AND interval_days > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.TechnicalVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ResponsibleWorkerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("responsible_worker_id");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)")
+                        .HasColumnName("result");
+
+                    b.Property<DateOnly?>("ScheduledDate")
+                        .HasColumnType("date")
+                        .HasColumnName("scheduled_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateOnly?>("VisitDate")
+                        .HasColumnType("date")
+                        .HasColumnName("visit_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_technical_visits");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_technical_visits_client_id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_technical_visits_code");
+
+                    b.HasIndex("InstallationId")
+                        .HasDatabaseName("ix_technical_visits_installation_id");
+
+                    b.HasIndex("Purpose")
+                        .HasDatabaseName("ix_technical_visits_purpose");
+
+                    b.HasIndex("ResponsibleWorkerId")
+                        .HasDatabaseName("ix_technical_visits_responsible_worker_id");
+
+                    b.HasIndex("ScheduledDate")
+                        .HasDatabaseName("ix_technical_visits_scheduled_date");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_technical_visits_status");
+
+                    b.ToTable("technical_visits", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_technical_visits_cancellation", "status <> 'Cancelled' OR cancellation_reason IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_technical_visits_completion", "status <> 'Completed' OR (visit_date IS NOT NULL AND result IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.WorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Activities")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("activities");
+
+                    b.Property<Guid>("AssignedWorkerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_worker_id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateOnly?>("CompletedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("completed_date");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Diagnosis")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("diagnosis");
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
+                    b.Property<Guid?>("MaintenancePlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maintenance_plan_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("priority");
+
+                    b.Property<DateOnly>("ReportedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("reported_date");
+
+                    b.Property<DateOnly?>("ScheduledDate")
+                        .HasColumnType("date")
+                        .HasColumnName("scheduled_date");
+
+                    b.Property<string>("Solution")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("solution");
+
+                    b.Property<DateOnly?>("StartedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("started_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_work_orders");
+
+                    b.HasIndex("AssignedWorkerId")
+                        .HasDatabaseName("ix_work_orders_assigned_worker_id");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_work_orders_client_id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_work_orders_code");
+
+                    b.HasIndex("CompletedDate")
+                        .HasDatabaseName("ix_work_orders_completed_date");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("ix_work_orders_equipment_id");
+
+                    b.HasIndex("InstallationId")
+                        .HasDatabaseName("ix_work_orders_installation_id");
+
+                    b.HasIndex("MaintenancePlanId")
+                        .HasDatabaseName("ix_work_orders_maintenance_plan_id");
+
+                    b.HasIndex("Priority")
+                        .HasDatabaseName("ix_work_orders_priority");
+
+                    b.HasIndex("ReportedDate")
+                        .HasDatabaseName("ix_work_orders_reported_date");
+
+                    b.HasIndex("ScheduledDate")
+                        .HasDatabaseName("ix_work_orders_scheduled_date");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_work_orders_status");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("ix_work_orders_type");
+
+                    b.ToTable("work_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_work_orders_cancellation", "status <> 'Cancelled' OR cancellation_reason IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_work_orders_completion", "status <> 'Completed' OR (completed_date IS NOT NULL AND diagnosis IS NOT NULL AND activities IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_work_orders_dates", "(scheduled_date IS NULL OR scheduled_date >= reported_date) AND (started_date IS NULL OR started_date >= reported_date) AND (completed_date IS NULL OR started_date IS NULL OR completed_date >= started_date)");
+                        });
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.WorkOrderPart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_work_order_parts");
+
+                    b.HasIndex("InventoryItemId")
+                        .HasDatabaseName("ix_work_order_parts_inventory_item_id");
+
+                    b.HasIndex("WorkOrderId")
+                        .HasDatabaseName("ix_work_order_parts_work_order_id");
+
+                    b.HasIndex("WorkOrderId", "InventoryItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_work_order_parts_work_order_id_inventory_item_id");
+
+                    b.ToTable("work_order_parts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_work_order_parts_quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_work_order_parts_unit_cost", "unit_cost >= 0");
                         });
                 });
 
@@ -1969,11 +2520,187 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_inventory_movements_sales_sale_id");
 
+                    b.HasOne("ChoyERP.Domain.Entities.Maintenance.WorkOrder", "WorkOrder")
+                        .WithMany()
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_inventory_movements_work_orders_work_order_id");
+
                     b.Navigation("Item");
 
                     b.Navigation("Project");
 
                     b.Navigation("Sale");
+
+                    b.Navigation("WorkOrder");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.EquipmentInspection", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Equipment.InstalledEquipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_inspections_installed_equipment_equipment_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Maintenance.TechnicalVisit", "Visit")
+                        .WithMany("Inspections")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_inspections_technical_visits_visit_id");
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Visit");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.InspectionMeasurement", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Maintenance.EquipmentInspection", "Inspection")
+                        .WithMany("Measurements")
+                        .HasForeignKey("InspectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_inspection_measurements_equipment_inspections_inspection_id");
+
+                    b.Navigation("Inspection");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.MaintenancePlan", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Clients.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_plans_clients_client_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Equipment.InstalledEquipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_maintenance_plans_installed_equipment_equipment_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Installations.Installation", "Installation")
+                        .WithMany()
+                        .HasForeignKey("InstallationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_plans_installations_installation_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Workers.Worker", "ResponsibleWorker")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleWorkerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_plans_workers_responsible_worker_id");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Installation");
+
+                    b.Navigation("ResponsibleWorker");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.TechnicalVisit", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Clients.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_technical_visits_clients_client_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Installations.Installation", "Installation")
+                        .WithMany()
+                        .HasForeignKey("InstallationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_technical_visits_installations_installation_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Workers.Worker", "ResponsibleWorker")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleWorkerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_technical_visits_workers_responsible_worker_id");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Installation");
+
+                    b.Navigation("ResponsibleWorker");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.WorkOrder", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Workers.Worker", "AssignedWorker")
+                        .WithMany()
+                        .HasForeignKey("AssignedWorkerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_orders_workers_assigned_worker_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Clients.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_orders_clients_client_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Equipment.InstalledEquipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_work_orders_installed_equipment_equipment_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Installations.Installation", "Installation")
+                        .WithMany()
+                        .HasForeignKey("InstallationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_orders_installations_installation_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Maintenance.MaintenancePlan", "MaintenancePlan")
+                        .WithMany("WorkOrders")
+                        .HasForeignKey("MaintenancePlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_work_orders_maintenance_plans_maintenance_plan_id");
+
+                    b.Navigation("AssignedWorker");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Installation");
+
+                    b.Navigation("MaintenancePlan");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.WorkOrderPart", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Inventory.InventoryItem", "InventoryItem")
+                        .WithMany()
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_order_parts_inventory_items_inventory_item_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Maintenance.WorkOrder", "WorkOrder")
+                        .WithMany("Parts")
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_order_parts_work_orders_work_order_id");
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("WorkOrder");
                 });
 
             modelBuilder.Entity("ChoyERP.Domain.Entities.Sales.Sale", b =>
@@ -2112,6 +2839,26 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChoyERP.Domain.Entities.Inventory.InventoryItem", b =>
                 {
                     b.Navigation("Movements");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.EquipmentInspection", b =>
+                {
+                    b.Navigation("Measurements");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.MaintenancePlan", b =>
+                {
+                    b.Navigation("WorkOrders");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.TechnicalVisit", b =>
+                {
+                    b.Navigation("Inspections");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Maintenance.WorkOrder", b =>
+                {
+                    b.Navigation("Parts");
                 });
 
             modelBuilder.Entity("ChoyERP.Domain.Entities.Sales.Sale", b =>

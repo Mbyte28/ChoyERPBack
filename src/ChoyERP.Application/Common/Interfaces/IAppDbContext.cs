@@ -4,6 +4,7 @@ using ChoyERP.Domain.Entities.Contracting;
 using ChoyERP.Domain.Entities.Equipment;
 using ChoyERP.Domain.Entities.Installations;
 using ChoyERP.Domain.Entities.Inventory;
+using ChoyERP.Domain.Entities.Maintenance;
 using ChoyERP.Domain.Entities.Sales;
 using ChoyERP.Domain.Entities.Users;
 using ChoyERP.Domain.Entities.Workers;
@@ -53,6 +54,18 @@ public interface IAppDbContext
     DbSet<InstalledEquipment> InstalledEquipment { get; }
 
     DbSet<EquipmentStatusChange> EquipmentStatusChanges { get; }
+
+    DbSet<TechnicalVisit> TechnicalVisits { get; }
+
+    DbSet<EquipmentInspection> EquipmentInspections { get; }
+
+    DbSet<InspectionMeasurement> InspectionMeasurements { get; }
+
+    DbSet<MaintenancePlan> MaintenancePlans { get; }
+
+    DbSet<WorkOrder> WorkOrders { get; }
+
+    DbSet<WorkOrderPart> WorkOrderParts { get; }
 
     DbSet<AuditLog> AuditLogs { get; }
 

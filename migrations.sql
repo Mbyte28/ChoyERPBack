@@ -1108,3 +1108,438 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    ALTER TABLE inventory_movements ADD work_order_id uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE TABLE maintenance_plans (
+        id uuid NOT NULL,
+        code character varying(30) NOT NULL,
+        client_id uuid NOT NULL,
+        installation_id uuid NOT NULL,
+        equipment_id uuid,
+        name character varying(200) NOT NULL,
+        description character varying(2000),
+        frequency character varying(20) NOT NULL,
+        interval_days integer,
+        start_date date NOT NULL,
+        next_due_date date NOT NULL,
+        end_date date,
+        is_active boolean NOT NULL,
+        responsible_worker_id uuid NOT NULL,
+        notes character varying(2000),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_maintenance_plans PRIMARY KEY (id),
+        CONSTRAINT ck_maintenance_plans_dates CHECK (next_due_date >= start_date AND (end_date IS NULL OR end_date >= start_date)),
+        CONSTRAINT ck_maintenance_plans_interval CHECK (frequency <> 'Custom' OR (interval_days IS NOT NULL AND interval_days > 0)),
+        CONSTRAINT fk_maintenance_plans_clients_client_id FOREIGN KEY (client_id) REFERENCES clients (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_maintenance_plans_installations_installation_id FOREIGN KEY (installation_id) REFERENCES installations (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_maintenance_plans_installed_equipment_equipment_id FOREIGN KEY (equipment_id) REFERENCES installed_equipment (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_maintenance_plans_workers_responsible_worker_id FOREIGN KEY (responsible_worker_id) REFERENCES workers (id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE TABLE technical_visits (
+        id uuid NOT NULL,
+        code character varying(30) NOT NULL,
+        client_id uuid NOT NULL,
+        installation_id uuid NOT NULL,
+        purpose character varying(20) NOT NULL,
+        status character varying(20) NOT NULL,
+        scheduled_date date,
+        visit_date date,
+        responsible_worker_id uuid NOT NULL,
+        reason character varying(1000) NOT NULL,
+        notes character varying(2000),
+        result character varying(5000),
+        cancellation_reason character varying(500),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_technical_visits PRIMARY KEY (id),
+        CONSTRAINT ck_technical_visits_cancellation CHECK (status <> 'Cancelled' OR cancellation_reason IS NOT NULL),
+        CONSTRAINT ck_technical_visits_completion CHECK (status <> 'Completed' OR (visit_date IS NOT NULL AND result IS NOT NULL)),
+        CONSTRAINT fk_technical_visits_clients_client_id FOREIGN KEY (client_id) REFERENCES clients (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_technical_visits_installations_installation_id FOREIGN KEY (installation_id) REFERENCES installations (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_technical_visits_workers_responsible_worker_id FOREIGN KEY (responsible_worker_id) REFERENCES workers (id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE TABLE work_orders (
+        id uuid NOT NULL,
+        code character varying(30) NOT NULL,
+        type character varying(20) NOT NULL,
+        status character varying(20) NOT NULL,
+        priority character varying(20) NOT NULL,
+        client_id uuid NOT NULL,
+        installation_id uuid NOT NULL,
+        equipment_id uuid,
+        maintenance_plan_id uuid,
+        reported_date date NOT NULL,
+        scheduled_date date,
+        started_date date,
+        completed_date date,
+        assigned_worker_id uuid NOT NULL,
+        title character varying(200) NOT NULL,
+        description character varying(4000),
+        diagnosis character varying(4000),
+        solution character varying(4000),
+        activities character varying(8000),
+        cancellation_reason character varying(500),
+        notes character varying(2000),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_work_orders PRIMARY KEY (id),
+        CONSTRAINT ck_work_orders_cancellation CHECK (status <> 'Cancelled' OR cancellation_reason IS NOT NULL),
+        CONSTRAINT ck_work_orders_completion CHECK (status <> 'Completed' OR (completed_date IS NOT NULL AND diagnosis IS NOT NULL AND activities IS NOT NULL)),
+        CONSTRAINT ck_work_orders_dates CHECK ((scheduled_date IS NULL OR scheduled_date >= reported_date) AND (started_date IS NULL OR started_date >= reported_date) AND (completed_date IS NULL OR started_date IS NULL OR completed_date >= started_date)),
+        CONSTRAINT fk_work_orders_clients_client_id FOREIGN KEY (client_id) REFERENCES clients (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_work_orders_installations_installation_id FOREIGN KEY (installation_id) REFERENCES installations (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_work_orders_installed_equipment_equipment_id FOREIGN KEY (equipment_id) REFERENCES installed_equipment (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_work_orders_maintenance_plans_maintenance_plan_id FOREIGN KEY (maintenance_plan_id) REFERENCES maintenance_plans (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_work_orders_workers_assigned_worker_id FOREIGN KEY (assigned_worker_id) REFERENCES workers (id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE TABLE equipment_inspections (
+        id uuid NOT NULL,
+        visit_id uuid NOT NULL,
+        equipment_id uuid NOT NULL,
+        result character varying(30) NOT NULL,
+        observations character varying(2000),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_equipment_inspections PRIMARY KEY (id),
+        CONSTRAINT fk_equipment_inspections_installed_equipment_equipment_id FOREIGN KEY (equipment_id) REFERENCES installed_equipment (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_equipment_inspections_technical_visits_visit_id FOREIGN KEY (visit_id) REFERENCES technical_visits (id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE TABLE work_order_parts (
+        id uuid NOT NULL,
+        work_order_id uuid NOT NULL,
+        inventory_item_id uuid NOT NULL,
+        quantity numeric(18,3) NOT NULL,
+        unit_cost numeric(18,4) NOT NULL,
+        notes character varying(500),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_work_order_parts PRIMARY KEY (id),
+        CONSTRAINT ck_work_order_parts_quantity CHECK (quantity > 0),
+        CONSTRAINT ck_work_order_parts_unit_cost CHECK (unit_cost >= 0),
+        CONSTRAINT fk_work_order_parts_inventory_items_inventory_item_id FOREIGN KEY (inventory_item_id) REFERENCES inventory_items (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_work_order_parts_work_orders_work_order_id FOREIGN KEY (work_order_id) REFERENCES work_orders (id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE TABLE inspection_measurements (
+        id uuid NOT NULL,
+        inspection_id uuid NOT NULL,
+        name character varying(100) NOT NULL,
+        value numeric(18,4) NOT NULL,
+        unit character varying(30),
+        notes character varying(500),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_inspection_measurements PRIMARY KEY (id),
+        CONSTRAINT fk_inspection_measurements_equipment_inspections_inspection_id FOREIGN KEY (inspection_id) REFERENCES equipment_inspections (id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_inventory_movements_work_order_id ON inventory_movements (work_order_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_equipment_inspections_equipment_id ON equipment_inspections (equipment_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_equipment_inspections_result ON equipment_inspections (result);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_equipment_inspections_visit_id ON equipment_inspections (visit_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE UNIQUE INDEX ix_equipment_inspections_visit_id_equipment_id ON equipment_inspections (visit_id, equipment_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_inspection_measurements_inspection_id ON inspection_measurements (inspection_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_client_id ON maintenance_plans (client_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE UNIQUE INDEX ix_maintenance_plans_code ON maintenance_plans (code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_equipment_id ON maintenance_plans (equipment_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_installation_id ON maintenance_plans (installation_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_is_active ON maintenance_plans (is_active);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_is_active_next_due_date ON maintenance_plans (is_active, next_due_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_next_due_date ON maintenance_plans (next_due_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_maintenance_plans_responsible_worker_id ON maintenance_plans (responsible_worker_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_technical_visits_client_id ON technical_visits (client_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE UNIQUE INDEX ix_technical_visits_code ON technical_visits (code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_technical_visits_installation_id ON technical_visits (installation_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_technical_visits_purpose ON technical_visits (purpose);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_technical_visits_responsible_worker_id ON technical_visits (responsible_worker_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_technical_visits_scheduled_date ON technical_visits (scheduled_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_technical_visits_status ON technical_visits (status);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_order_parts_inventory_item_id ON work_order_parts (inventory_item_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_order_parts_work_order_id ON work_order_parts (work_order_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE UNIQUE INDEX ix_work_order_parts_work_order_id_inventory_item_id ON work_order_parts (work_order_id, inventory_item_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_assigned_worker_id ON work_orders (assigned_worker_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_client_id ON work_orders (client_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE UNIQUE INDEX ix_work_orders_code ON work_orders (code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_completed_date ON work_orders (completed_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_equipment_id ON work_orders (equipment_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_installation_id ON work_orders (installation_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_maintenance_plan_id ON work_orders (maintenance_plan_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_priority ON work_orders (priority);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_reported_date ON work_orders (reported_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_scheduled_date ON work_orders (scheduled_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_status ON work_orders (status);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    CREATE INDEX ix_work_orders_type ON work_orders (type);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    ALTER TABLE inventory_movements ADD CONSTRAINT fk_inventory_movements_work_orders_work_order_id FOREIGN KEY (work_order_id) REFERENCES work_orders (id) ON DELETE SET NULL;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261119032933_AddMaintenanceModule') THEN
+    INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+    VALUES ('20261119032933_AddMaintenanceModule', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

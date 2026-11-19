@@ -1,5 +1,6 @@
 using ChoyERP.Domain.Common;
 using ChoyERP.Domain.Entities.Contracting;
+using ChoyERP.Domain.Entities.Maintenance;
 using ChoyERP.Domain.Entities.Sales;
 
 namespace ChoyERP.Domain.Entities.Inventory;
@@ -56,6 +57,11 @@ public class InventoryMovement : BaseEntity
     public Guid? SaleId { get; set; }
 
     public Sale? Sale { get; set; }
+
+    /// <summary>Orden de trabajo que consumió el material, si corresponde.</summary>
+    public Guid? WorkOrderId { get; set; }
+
+    public WorkOrder? WorkOrder { get; set; }
 
     public string? Notes { get; set; }
 }

@@ -78,6 +78,7 @@ public sealed class InventoryMovementConfiguration : IEntityTypeConfiguration<In
         builder.HasIndex(m => new { m.ItemId, m.MovementDate });
         builder.HasIndex(m => m.ProjectId);
         builder.HasIndex(m => m.SaleId);
+        builder.HasIndex(m => m.WorkOrderId);
 
         builder.HasOne(m => m.Project)
             .WithMany()
@@ -87,6 +88,11 @@ public sealed class InventoryMovementConfiguration : IEntityTypeConfiguration<In
         builder.HasOne(m => m.Sale)
             .WithMany()
             .HasForeignKey(m => m.SaleId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(m => m.WorkOrder)
+            .WithMany()
+            .HasForeignKey(m => m.WorkOrderId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

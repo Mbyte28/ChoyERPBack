@@ -104,6 +104,35 @@ public static class Permissions
         public const string ChangeStatus = "equipment.change_status";
     }
 
+    public static class Visits
+    {
+        public const string Read = "visits.read";
+        public const string Create = "visits.create";
+        public const string Update = "visits.update";
+        public const string Complete = "visits.complete";
+        public const string Cancel = "visits.cancel";
+    }
+
+    public static class Maintenance
+    {
+        public const string Read = "maintenance.read";
+        public const string Create = "maintenance.create";
+        public const string Update = "maintenance.update";
+        public const string Deactivate = "maintenance.deactivate";
+    }
+
+    public static class WorkOrders
+    {
+        public const string Read = "work_orders.read";
+        public const string Create = "work_orders.create";
+        public const string Update = "work_orders.update";
+        public const string Schedule = "work_orders.schedule";
+        public const string Start = "work_orders.start";
+        public const string Complete = "work_orders.complete";
+        public const string Cancel = "work_orders.cancel";
+        public const string Parts = "work_orders.parts";
+    }
+
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
         new(Users.Read, "Consultar usuarios", "Usuarios"),
@@ -157,6 +186,23 @@ public static class Permissions
         new(Equipment.Create, "Registrar equipos instalados", "Equipos"),
         new(Equipment.Update, "Editar la ficha de un equipo instalado", "Equipos"),
         new(Equipment.ChangeStatus, "Cambiar el estado operativo de un equipo", "Equipos"),
+        new(Visits.Read, "Consultar visitas técnicas e inspecciones", "Visitas técnicas"),
+        new(Visits.Create, "Programar visitas técnicas", "Visitas técnicas"),
+        new(Visits.Update, "Editar visitas técnicas programadas", "Visitas técnicas"),
+        new(Visits.Complete, "Completar visitas e inspecciones", "Visitas técnicas"),
+        new(Visits.Cancel, "Anular visitas técnicas", "Visitas técnicas"),
+        new(Maintenance.Read, "Consultar planes de mantenimiento", "Mantenimiento"),
+        new(Maintenance.Create, "Crear planes de mantenimiento preventivo", "Mantenimiento"),
+        new(Maintenance.Update, "Editar planes y su programación", "Mantenimiento"),
+        new(Maintenance.Deactivate, "Activar o desactivar planes de mantenimiento", "Mantenimiento"),
+        new(WorkOrders.Read, "Consultar órdenes de trabajo", "Órdenes de trabajo"),
+        new(WorkOrders.Create, "Crear órdenes de trabajo", "Órdenes de trabajo"),
+        new(WorkOrders.Update, "Editar órdenes abiertas o programadas", "Órdenes de trabajo"),
+        new(WorkOrders.Schedule, "Programar o reprogramar órdenes de trabajo", "Órdenes de trabajo"),
+        new(WorkOrders.Start, "Iniciar órdenes de trabajo", "Órdenes de trabajo"),
+        new(WorkOrders.Complete, "Completar órdenes y descontar repuestos", "Órdenes de trabajo"),
+        new(WorkOrders.Cancel, "Anular órdenes de trabajo", "Órdenes de trabajo"),
+        new(WorkOrders.Parts, "Registrar o quitar repuestos de una orden", "Órdenes de trabajo"),
     ];
 }
 
