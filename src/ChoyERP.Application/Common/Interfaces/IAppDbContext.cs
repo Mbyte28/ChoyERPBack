@@ -1,6 +1,7 @@
 using ChoyERP.Domain.Entities.Auditing;
 using ChoyERP.Domain.Entities.Clients;
 using ChoyERP.Domain.Entities.Contracting;
+using ChoyERP.Domain.Entities.Engineering;
 using ChoyERP.Domain.Entities.Equipment;
 using ChoyERP.Domain.Entities.Installations;
 using ChoyERP.Domain.Entities.Inventory;
@@ -40,6 +41,12 @@ public interface IAppDbContext
     DbSet<Contract> Contracts { get; }
 
     DbSet<Project> Projects { get; }
+
+    DbSet<RefrigerationSystem> RefrigerationSystems { get; }
+
+    DbSet<SystemComponent> SystemComponents { get; }
+
+    DbSet<TechnicalDocument> TechnicalDocuments { get; }
 
     DbSet<InventoryItem> InventoryItems { get; }
 

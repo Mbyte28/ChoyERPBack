@@ -686,6 +686,392 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.RefrigerationSystem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("ApprovedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("approved_date");
+
+                    b.Property<decimal?>("CapacityKw")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("capacity_kw");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly>("DesignDate")
+                        .HasColumnType("date")
+                        .HasColumnName("design_date");
+
+                    b.Property<decimal?>("DesignTemperatureC")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("design_temperature_c");
+
+                    b.Property<Guid?>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
+                    b.Property<DateOnly?>("InstalledDate")
+                        .HasColumnType("date")
+                        .HasColumnName("installed_date");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("location");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal?>("OperatingTemperatureMaxC")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("operating_temperature_max_c");
+
+                    b.Property<decimal?>("OperatingTemperatureMinC")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("operating_temperature_min_c");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("RefrigerantType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("refrigerant_type");
+
+                    b.Property<Guid?>("ResponsibleWorkerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("responsible_worker_id");
+
+                    b.Property<string>("Specifications")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("specifications");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refrigeration_systems");
+
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_refrigeration_systems_client_id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_refrigeration_systems_code");
+
+                    b.HasIndex("DesignDate")
+                        .HasDatabaseName("ix_refrigeration_systems_design_date");
+
+                    b.HasIndex("InstallationId")
+                        .HasDatabaseName("ix_refrigeration_systems_installation_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_refrigeration_systems_project_id");
+
+                    b.HasIndex("ResponsibleWorkerId")
+                        .HasDatabaseName("ix_refrigeration_systems_responsible_worker_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_refrigeration_systems_status");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("ix_refrigeration_systems_type");
+
+                    b.ToTable("refrigeration_systems", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_refrigeration_systems_capacity", "capacity_kw IS NULL OR capacity_kw > 0");
+
+                            t.HasCheckConstraint("ck_refrigeration_systems_temperatures", "operating_temperature_min_c IS NULL OR operating_temperature_max_c IS NULL OR operating_temperature_min_c <= operating_temperature_max_c");
+                        });
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.SystemComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("brand");
+
+                    b.Property<string>("Capacity")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("serial_number");
+
+                    b.Property<string>("Specifications")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("specifications");
+
+                    b.Property<Guid>("SystemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("system_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("unit");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_system_components");
+
+                    b.HasIndex("InventoryItemId")
+                        .HasDatabaseName("ix_system_components_inventory_item_id");
+
+                    b.HasIndex("SystemId")
+                        .HasDatabaseName("ix_system_components_system_id");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("ix_system_components_type");
+
+                    b.ToTable("system_components", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_system_components_quantity", "quantity > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.TechnicalDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ApprovedByWorkerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_worker_id");
+
+                    b.Property<DateOnly?>("ApprovedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("approved_date");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long?>("FileSizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_size_bytes");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("file_url");
+
+                    b.Property<Guid?>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
+                    b.Property<Guid?>("IssuedByWorkerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issued_by_worker_id");
+
+                    b.Property<DateOnly>("IssuedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("issued_date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SystemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("system_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_technical_documents");
+
+                    b.HasIndex("ApprovedByWorkerId")
+                        .HasDatabaseName("ix_technical_documents_approved_by_worker_id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_technical_documents_code");
+
+                    b.HasIndex("InstallationId")
+                        .HasDatabaseName("ix_technical_documents_installation_id");
+
+                    b.HasIndex("IssuedByWorkerId")
+                        .HasDatabaseName("ix_technical_documents_issued_by_worker_id");
+
+                    b.HasIndex("IssuedDate")
+                        .HasDatabaseName("ix_technical_documents_issued_date");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_technical_documents_project_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_technical_documents_status");
+
+                    b.HasIndex("SystemId")
+                        .HasDatabaseName("ix_technical_documents_system_id");
+
+                    b.HasIndex("Type")
+                        .HasDatabaseName("ix_technical_documents_type");
+
+                    b.ToTable("technical_documents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_technical_documents_approval", "status <> 'Approved' OR (approved_by_worker_id IS NOT NULL AND approved_date IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_technical_documents_file_size", "file_size_bytes IS NULL OR file_size_bytes >= 0");
+
+                            t.HasCheckConstraint("ck_technical_documents_target", "project_id IS NOT NULL OR installation_id IS NOT NULL OR system_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_technical_documents_version", "version > 0");
+                        });
+                });
+
             modelBuilder.Entity("ChoyERP.Domain.Entities.Equipment.EquipmentStatusChange", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2413,6 +2799,106 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Quote");
                 });
 
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.RefrigerationSystem", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Clients.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_refrigeration_systems_clients_client_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Installations.Installation", "Installation")
+                        .WithMany()
+                        .HasForeignKey("InstallationId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_refrigeration_systems_installations_installation_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Contracting.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_refrigeration_systems_projects_project_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Workers.Worker", "ResponsibleWorker")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleWorkerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_refrigeration_systems_workers_responsible_worker_id");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Installation");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("ResponsibleWorker");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.SystemComponent", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Inventory.InventoryItem", "InventoryItem")
+                        .WithMany()
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_system_components_inventory_items_inventory_item_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Engineering.RefrigerationSystem", "System")
+                        .WithMany("Components")
+                        .HasForeignKey("SystemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_system_components_refrigeration_systems_system_id");
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("System");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.TechnicalDocument", b =>
+                {
+                    b.HasOne("ChoyERP.Domain.Entities.Workers.Worker", "ApprovedByWorker")
+                        .WithMany()
+                        .HasForeignKey("ApprovedByWorkerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_technical_documents_workers_approved_by_worker_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Installations.Installation", "Installation")
+                        .WithMany()
+                        .HasForeignKey("InstallationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_technical_documents_installations_installation_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Workers.Worker", "IssuedByWorker")
+                        .WithMany()
+                        .HasForeignKey("IssuedByWorkerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_technical_documents_workers_issued_by_worker_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Contracting.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_technical_documents_projects_project_id");
+
+                    b.HasOne("ChoyERP.Domain.Entities.Engineering.RefrigerationSystem", "System")
+                        .WithMany("Documents")
+                        .HasForeignKey("SystemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_technical_documents_refrigeration_systems_system_id");
+
+                    b.Navigation("ApprovedByWorker");
+
+                    b.Navigation("Installation");
+
+                    b.Navigation("IssuedByWorker");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("System");
+                });
+
             modelBuilder.Entity("ChoyERP.Domain.Entities.Equipment.EquipmentStatusChange", b =>
                 {
                     b.HasOne("ChoyERP.Domain.Entities.Equipment.InstalledEquipment", "Equipment")
@@ -2829,6 +3315,13 @@ namespace ChoyERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Contract");
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ChoyERP.Domain.Entities.Engineering.RefrigerationSystem", b =>
+                {
+                    b.Navigation("Components");
+
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("ChoyERP.Domain.Entities.Equipment.InstalledEquipment", b =>

@@ -1,6 +1,7 @@
 using ChoyERP.Application.Features.Auth;
 using ChoyERP.Application.Features.Clients;
 using ChoyERP.Application.Features.Contracting;
+using ChoyERP.Application.Features.Engineering;
 using ChoyERP.Application.Features.Equipment;
 using ChoyERP.Application.Features.Installations;
 using ChoyERP.Application.Features.Inventory;
@@ -30,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<QuoteService>();
         services.AddScoped<ContractService>();
         services.AddScoped<ProjectService>();
+        services.AddScoped<RefrigerationSystemService>();
+        services.AddScoped<TechnicalDocumentService>();
         services.AddScoped<InventoryItemService>();
         services.AddScoped<InventoryMovementService>();
         services.AddScoped<SaleService>();

@@ -1543,3 +1543,258 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE TABLE refrigeration_systems (
+        id uuid NOT NULL,
+        code character varying(30) NOT NULL,
+        project_id uuid NOT NULL,
+        client_id uuid NOT NULL,
+        installation_id uuid,
+        name character varying(200) NOT NULL,
+        description character varying(2000),
+        type character varying(30) NOT NULL,
+        status character varying(20) NOT NULL,
+        location character varying(300),
+        design_temperature_c numeric(6,2),
+        operating_temperature_min_c numeric(6,2),
+        operating_temperature_max_c numeric(6,2),
+        capacity_kw numeric(10,2),
+        refrigerant_type character varying(100),
+        specifications character varying(4000),
+        responsible_worker_id uuid,
+        design_date date NOT NULL,
+        approved_date date,
+        installed_date date,
+        notes character varying(2000),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_refrigeration_systems PRIMARY KEY (id),
+        CONSTRAINT ck_refrigeration_systems_capacity CHECK (capacity_kw IS NULL OR capacity_kw > 0),
+        CONSTRAINT ck_refrigeration_systems_temperatures CHECK (operating_temperature_min_c IS NULL OR operating_temperature_max_c IS NULL OR operating_temperature_min_c <= operating_temperature_max_c),
+        CONSTRAINT fk_refrigeration_systems_clients_client_id FOREIGN KEY (client_id) REFERENCES clients (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_refrigeration_systems_installations_installation_id FOREIGN KEY (installation_id) REFERENCES installations (id) ON DELETE SET NULL,
+        CONSTRAINT fk_refrigeration_systems_projects_project_id FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_refrigeration_systems_workers_responsible_worker_id FOREIGN KEY (responsible_worker_id) REFERENCES workers (id) ON DELETE SET NULL
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE TABLE system_components (
+        id uuid NOT NULL,
+        system_id uuid NOT NULL,
+        inventory_item_id uuid,
+        name character varying(200) NOT NULL,
+        type character varying(30) NOT NULL,
+        brand character varying(100),
+        model character varying(100),
+        serial_number character varying(100),
+        quantity numeric(18,3) NOT NULL,
+        unit character varying(30),
+        capacity character varying(100),
+        specifications character varying(2000),
+        notes character varying(1000),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_system_components PRIMARY KEY (id),
+        CONSTRAINT ck_system_components_quantity CHECK (quantity > 0),
+        CONSTRAINT fk_system_components_inventory_items_inventory_item_id FOREIGN KEY (inventory_item_id) REFERENCES inventory_items (id) ON DELETE SET NULL,
+        CONSTRAINT fk_system_components_refrigeration_systems_system_id FOREIGN KEY (system_id) REFERENCES refrigeration_systems (id) ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE TABLE technical_documents (
+        id uuid NOT NULL,
+        code character varying(30) NOT NULL,
+        title character varying(200) NOT NULL,
+        description character varying(2000),
+        type character varying(30) NOT NULL,
+        status character varying(20) NOT NULL,
+        project_id uuid,
+        installation_id uuid,
+        system_id uuid,
+        file_name character varying(300) NOT NULL,
+        file_url character varying(1000) NOT NULL,
+        content_type character varying(150),
+        file_size_bytes bigint,
+        version integer NOT NULL,
+        issued_by_worker_id uuid,
+        issued_date date NOT NULL,
+        approved_by_worker_id uuid,
+        approved_date date,
+        notes character varying(2000),
+        created_at timestamp with time zone NOT NULL,
+        updated_at timestamp with time zone NOT NULL,
+        CONSTRAINT pk_technical_documents PRIMARY KEY (id),
+        CONSTRAINT ck_technical_documents_approval CHECK (status <> 'Approved' OR (approved_by_worker_id IS NOT NULL AND approved_date IS NOT NULL)),
+        CONSTRAINT ck_technical_documents_file_size CHECK (file_size_bytes IS NULL OR file_size_bytes >= 0),
+        CONSTRAINT ck_technical_documents_target CHECK (project_id IS NOT NULL OR installation_id IS NOT NULL OR system_id IS NOT NULL),
+        CONSTRAINT ck_technical_documents_version CHECK (version > 0),
+        CONSTRAINT fk_technical_documents_installations_installation_id FOREIGN KEY (installation_id) REFERENCES installations (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_technical_documents_projects_project_id FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_technical_documents_refrigeration_systems_system_id FOREIGN KEY (system_id) REFERENCES refrigeration_systems (id) ON DELETE RESTRICT,
+        CONSTRAINT fk_technical_documents_workers_approved_by_worker_id FOREIGN KEY (approved_by_worker_id) REFERENCES workers (id) ON DELETE SET NULL,
+        CONSTRAINT fk_technical_documents_workers_issued_by_worker_id FOREIGN KEY (issued_by_worker_id) REFERENCES workers (id) ON DELETE SET NULL
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_client_id ON refrigeration_systems (client_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE UNIQUE INDEX ix_refrigeration_systems_code ON refrigeration_systems (code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_design_date ON refrigeration_systems (design_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_installation_id ON refrigeration_systems (installation_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_project_id ON refrigeration_systems (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_responsible_worker_id ON refrigeration_systems (responsible_worker_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_status ON refrigeration_systems (status);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_refrigeration_systems_type ON refrigeration_systems (type);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_system_components_inventory_item_id ON system_components (inventory_item_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_system_components_system_id ON system_components (system_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_system_components_type ON system_components (type);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_approved_by_worker_id ON technical_documents (approved_by_worker_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE UNIQUE INDEX ix_technical_documents_code ON technical_documents (code);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_installation_id ON technical_documents (installation_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_issued_by_worker_id ON technical_documents (issued_by_worker_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_issued_date ON technical_documents (issued_date);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_project_id ON technical_documents (project_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_status ON technical_documents (status);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_system_id ON technical_documents (system_id);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    CREATE INDEX ix_technical_documents_type ON technical_documents (type);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261121230806_AddEngineeringModule') THEN
+    INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+    VALUES ('20261121230806_AddEngineeringModule', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

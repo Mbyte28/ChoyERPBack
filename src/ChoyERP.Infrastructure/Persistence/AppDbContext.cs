@@ -3,6 +3,7 @@ using ChoyERP.Domain.Common;
 using ChoyERP.Domain.Entities.Auditing;
 using ChoyERP.Domain.Entities.Clients;
 using ChoyERP.Domain.Entities.Contracting;
+using ChoyERP.Domain.Entities.Engineering;
 using ChoyERP.Domain.Entities.Equipment;
 using ChoyERP.Domain.Entities.Installations;
 using ChoyERP.Domain.Entities.Inventory;
@@ -40,6 +41,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Contract> Contracts => Set<Contract>();
 
     public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<RefrigerationSystem> RefrigerationSystems => Set<RefrigerationSystem>();
+
+    public DbSet<SystemComponent> SystemComponents => Set<SystemComponent>();
+
+    public DbSet<TechnicalDocument> TechnicalDocuments => Set<TechnicalDocument>();
 
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
 

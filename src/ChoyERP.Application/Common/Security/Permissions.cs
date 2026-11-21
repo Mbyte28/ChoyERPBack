@@ -67,6 +67,22 @@ public static class Permissions
         public const string Update = "projects.update";
     }
 
+    public static class Engineering
+    {
+        public const string Read = "engineering.read";
+        public const string Create = "engineering.create";
+        public const string Update = "engineering.update";
+        public const string Approve = "engineering.approve";
+    }
+
+    public static class TechnicalDocuments
+    {
+        public const string Read = "technical_documents.read";
+        public const string Create = "technical_documents.create";
+        public const string Update = "technical_documents.update";
+        public const string Approve = "technical_documents.approve";
+    }
+
     public static class Inventory
     {
         public const string Read = "inventory.read";
@@ -165,6 +181,14 @@ public static class Permissions
         new(Projects.Read, "Consultar proyectos", "Proyectos"),
         new(Projects.Create, "Crear proyectos desde contratos vigentes", "Proyectos"),
         new(Projects.Update, "Editar proyectos, avance y estado", "Proyectos"),
+        new(Engineering.Read, "Consultar sistemas de refrigeración y sus componentes", "Ingeniería"),
+        new(Engineering.Create, "Registrar sistemas de refrigeración", "Ingeniería"),
+        new(Engineering.Update, "Editar diseños y componentes de sistemas", "Ingeniería"),
+        new(Engineering.Approve, "Aprobar, instalar y retirar sistemas", "Ingeniería"),
+        new(TechnicalDocuments.Read, "Consultar documentación técnica", "Documentación técnica"),
+        new(TechnicalDocuments.Create, "Registrar documentos técnicos", "Documentación técnica"),
+        new(TechnicalDocuments.Update, "Editar documentos técnicos en borrador", "Documentación técnica"),
+        new(TechnicalDocuments.Approve, "Aprobar u obsoletar documentos técnicos", "Documentación técnica"),
         new(Inventory.Read, "Consultar artículos, existencias y movimientos", "Almacén"),
         new(Inventory.Create, "Registrar artículos de almacén", "Almacén"),
         new(Inventory.Update, "Editar artículos y niveles mínimos", "Almacén"),

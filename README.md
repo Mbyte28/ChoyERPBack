@@ -2,8 +2,8 @@
 
 Backend interno del ERP de CHOY. Implementa la **Fase 1**, el módulo de
 **Contrataciones**, el de **Almacén**, el de **Ventas e instalaciones**, el de
-**Equipos instalados y su seguimiento** y el de **Visitas técnicas y
-mantenimiento** definidos en
+**Equipos instalados y su seguimiento**, el de **Visitas técnicas y
+mantenimiento** y el de **Ingeniería y documentación técnica** definidos en
 [`ERP_CHOY_Especificacion_Backend.md`](ERP_CHOY_Especificacion_Backend.md):
 
 - Estructura base de la solución y manejo consistente de errores.
@@ -18,12 +18,14 @@ mantenimiento** definidos en
 - Equipos instalados con su ficha técnica e historial de estados operativos.
 - Visitas técnicas e inspecciones de equipos con mediciones.
 - Planes de mantenimiento preventivo y órdenes de trabajo con repuestos.
+- Sistemas de refrigeración con componentes y documentación técnica asociada.
 - Documentación OpenAPI / Swagger UI.
 - Migraciones de base de datos y seed inicial.
 
 > **Estado:** Fase 1, Contrataciones, Almacén, Ventas e instalaciones, Equipos
-> instalados y Visitas y mantenimiento. Ingeniería y documentación técnica se
-> incorporarán en la siguiente fase sobre esta misma estructura.
+> instalados, Visitas y mantenimiento, e Ingeniería y documentación técnica.
+> La Fase 1 de la especificación queda cubierta; las siguientes fases se
+> detallan al final del documento.
 
 ---
 
@@ -71,10 +73,10 @@ ChoyERP.Api ──────────────► ChoyERP.Infrastructure
 ```
 src/
   ChoyERP.Domain/
-    Entities/{Users,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Maintenance,Auditing}
+    Entities/{Users,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Maintenance,Engineering,Auditing}
   ChoyERP.Application/
     Common/{Exceptions,Extensions,Interfaces,Models,Security}
-    Features/{Auth,Users,Roles,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Maintenance}
+    Features/{Auth,Users,Roles,Workers,Clients,Contracting,Inventory,Sales,Installations,Equipment,Maintenance,Engineering}
   ChoyERP.Infrastructure/
     Persistence/{Configurations,Migrations,Seed}
     Identity/  Auditing/
@@ -195,6 +197,8 @@ deja las claves sensibles vacías a propósito.
 | Cotizaciones | `quotes.read`, `quotes.create`, `quotes.update`, `quotes.send`, `quotes.decide` |
 | Contratos | `contracts.read`, `contracts.create`, `contracts.update` |
 | Proyectos | `projects.read`, `projects.create`, `projects.update` |
+| Ingeniería | `engineering.read`, `engineering.create`, `engineering.update`, `engineering.approve` |
+| Documentación técnica | `technical_documents.read`, `technical_documents.create`, `technical_documents.update`, `technical_documents.approve` |
 | Almacén | `inventory.read`, `inventory.create`, `inventory.update`, `inventory.deactivate`, `inventory.move` |
 | Ventas | `sales.read`, `sales.create`, `sales.update`, `sales.confirm`, `sales.deliver`, `sales.complete`, `sales.cancel` |
 | Instalaciones | `installations.read`, `installations.create`, `installations.update`, `installations.complete`, `installations.cancel` |
@@ -208,8 +212,9 @@ flujo completo de contrataciones y de ventas (registro, confirmación y cierre),
 registra los equipos instalados y consulta visitas, planes y órdenes de trabajo;
 `Ingeniería` consulta solicitudes, cotizaciones, contratos, proyectos, almacén,
 ventas e instalaciones, actualiza proyectos y equipos, cambia el estado
-operativo de los equipos, programa y completa visitas, y crea y programa planes
-y órdenes de trabajo; `Almacenero` gestiona el catálogo y los movimientos de
+operativo de los equipos, programa y completa visitas, crea y programa planes
+y órdenes de trabajo, y gestiona los sistemas de refrigeración, sus componentes
+y la documentación técnica; `Almacenero` gestiona el catálogo y los movimientos de
 inventario, registra la entrega de ventas y consulta los equipos y las órdenes
 de trabajo; `Técnico` consulta proyectos, existencias y ventas, edita, inicia y
 completa instalaciones, edita equipos y cambia su estado, programa y ejecuta
@@ -671,6 +676,82 @@ Reglas del flujo:
 | `type` | `Preventive`, `Corrective` |
 | Estado de orden | `Open`, `Scheduled`, `InProgress`, `Completed`, `Cancelled` |
 
+### Sistemas de refrigeración
+
+Diseños de ingeniería asociados a proyectos, con sus componentes y su vínculo
+con la instalación del cliente. Los códigos se generan automáticamente con el
+prefijo `SYS-`.
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| GET | `/api/engineering/systems` | `engineering.read` |
+| GET | `/api/engineering/systems/{id}` | `engineering.read` |
+| POST | `/api/engineering/systems` | `engineering.create` |
+| PUT | `/api/engineering/systems/{id}` | `engineering.update` |
+| PATCH | `/api/engineering/systems/{id}/status` | `engineering.approve` |
+| POST | `/api/engineering/systems/{id}/components` | `engineering.update` |
+| PUT | `/api/engineering/systems/{id}/components/{componentId}` | `engineering.update` |
+| DELETE | `/api/engineering/systems/{id}/components/{componentId}` | `engineering.update` |
+
+Reglas del flujo:
+
+- El sistema pertenece a un proyecto no cancelado de un cliente activo. Si se
+  indica instalación, debe pertenecer al mismo proyecto y cliente y no estar
+  anulada.
+- Ciclo de vida: `Draft → InDesign`, `Draft`/`InDesign → Approved`,
+  `Approved → Installed` e `Installed → Retired`.
+- Aprobar exige al menos un componente y registra `approvedDate`.
+- Instalar exige indicar la instalación donde se montó y registra
+  `installedDate`.
+- Un sistema `Installed` o `Retired` conserva su ficha como histórico y no
+  admite cambios.
+- Los componentes solo se modifican mientras el diseño está `Draft` o
+  `InDesign`. El artículo de almacén es opcional, pero si se indica debe existir
+  y estar activo.
+- La temperatura máxima no puede ser menor que la mínima y la capacidad debe ser
+  mayor que cero.
+
+| Catálogo | Valores |
+|---|---|
+| `type` | `ColdRoom`, `FreezingTunnel`, `CoolingTunnel`, `Other` |
+| Estado del sistema | `Draft`, `InDesign`, `Approved`, `Installed`, `Retired` |
+| Tipo de componente | `Compressor`, `Evaporator`, `Condenser`, `ExpansionValve`, `Piping`, `Control`, `Other` |
+
+### Documentación técnica
+
+Planos, especificaciones, memorias de cálculo, manuales, certificados e
+informes asociados a proyectos, instalaciones o sistemas. Los códigos se
+generan automáticamente con el prefijo `DOC-`.
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| GET | `/api/engineering/documents` | `technical_documents.read` |
+| GET | `/api/engineering/documents/{id}` | `technical_documents.read` |
+| POST | `/api/engineering/documents` | `technical_documents.create` |
+| PUT | `/api/engineering/documents/{id}` | `technical_documents.update` |
+| PATCH | `/api/engineering/documents/{id}/status` | `technical_documents.approve` |
+
+Reglas del flujo:
+
+- Todo documento debe asociarse al menos a un proyecto, una instalación o un
+  sistema.
+- Los destinos deben ser coherentes: un sistema pertenece a un proyecto y, si
+  está instalado, a una instalación; una instalación de proyecto debe
+  corresponder al proyecto indicado.
+- Si se asocia un sistema, el proyecto y la instalación se heredan cuando no se
+  indican.
+- Solo se editan documentos en `Draft`. Un documento aprobado conserva su
+  versión.
+- Aprobar exige un trabajador activo y registra `approvedDate`; marcar como
+  obsoleto es el estado final.
+- El backend guarda los metadatos y la URL del archivo; el binario se almacena
+  fuera de la API.
+
+| Catálogo | Valores |
+|---|---|
+| `type` | `Blueprint`, `Specification`, `Calculation`, `Manual`, `Certificate`, `Report`, `Other` |
+| Estado del documento | `Draft`, `Approved`, `Obsolete` |
+
 ### Listados
 
 Los listados aceptan `page` (1..n), `pageSize` (máx. 100), `search`,
@@ -703,6 +784,8 @@ Ordenamientos admitidos:
 - Visitas: `scheduledDate` (por defecto), `code`, `status`, `visitDate`, `clientName`, `createdAt`
 - Planes de mantenimiento: `nextDueDate` (por defecto), `code`, `name`, `frequency`, `clientName`, `createdAt`
 - Órdenes de trabajo: `reportedDate` (por defecto), `code`, `status`, `priority`, `type`, `completedDate`, `scheduledDate`, `clientName`, `createdAt`
+- Sistemas de refrigeración: `createdAt` (por defecto), `code`, `name`, `status`, `type`, `project`, `clientName`, `designDate`
+- Documentos técnicos: `createdAt` (por defecto), `code`, `title`, `type`, `status`, `issuedDate`, `project`
 
 Además, los listados aceptan filtros específicos:
 
@@ -720,6 +803,8 @@ Además, los listados aceptan filtros específicos:
 | Visitas | `status`, `purpose`, `clientId`, `installationId`, `responsibleWorkerId`, `fromDate`, `toDate` (por fecha programada) |
 | Planes de mantenimiento | `isActive`, `frequency`, `clientId`, `installationId`, `equipmentId`, `overdue`, `dueFrom`, `dueTo` (por próxima fecha) |
 | Órdenes de trabajo | `status`, `type`, `priority`, `clientId`, `installationId`, `equipmentId`, `maintenancePlanId`, `assignedWorkerId`, `overdue`, `fromDate`, `toDate` (por fecha programada) |
+| Sistemas de refrigeración | `projectId`, `clientId`, `installationId`, `status`, `type`, `responsibleWorkerId` |
+| Documentos técnicos | `projectId`, `installationId`, `systemId`, `type`, `status` |
 
 En equipos, `search` cubre código, nombre, número de serie, ubicación, cliente,
 instalación y artículo; `underWarranty=true` devuelve solo equipos con garantía
@@ -729,7 +814,10 @@ En visitas, `search` cubre código, cliente, instalación, motivo y responsable.
 planes cubre código, nombre, descripción, cliente, instalación y equipo; en
 órdenes cubre además el plan de origen y el trabajador asignado. `overdue=true`
 devuelve planes activos con la próxima fecha vencida y órdenes no finalizadas con
-la fecha programada vencida.
+la fecha programada vencida. En sistemas de refrigeración, `search` cubre
+código, nombre, descripción, ubicación, refrigerante, proyecto, cliente e
+instalación; en documentos técnicos cubre código, título, descripción, archivo,
+proyecto, instalación y sistema.
 
 ---
 
@@ -743,7 +831,8 @@ Esquema en `snake_case` generado con migraciones de EF Core:
 `inventory_items`, `inventory_movements`, `sales`, `sale_items`,
 `installations`, `installed_equipment`, `equipment_status_changes`,
 `technical_visits`, `equipment_inspections`, `inspection_measurements`,
-`maintenance_plans`, `work_orders`, `work_order_parts`.
+`maintenance_plans`, `work_orders`, `work_order_parts`, `refrigeration_systems`,
+`system_components`, `technical_documents`.
 
 ### Comandos
 
@@ -783,6 +872,12 @@ ejecutar `dotnet ef`.
 - Códigos de venta (`VEN-`), instalación (`INS-`) y equipo (`EQP-`) únicos.
 - Códigos de visita (`VIS-`), plan de mantenimiento (`MNT-`) y orden de trabajo
   (`OT-`) únicos.
+- Códigos de sistema de refrigeración (`SYS-`) y documento técnico (`DOC-`)
+  únicos.
+- El sistema valida temperaturas coherentes (`min <= max`), capacidad y
+  cantidades positivas, y el documento exige al menos un destino, tamaño de
+  archivo no negativo, versión positiva y datos de aprobación cuando está
+  aprobado.
 - Una sola cotización en borrador por solicitud y una sola aceptada.
 - Un solo contrato por cotización y un solo proyecto por contrato.
 - Una sola instalación por venta y una sola por proyecto; el *check constraint*
@@ -804,10 +899,13 @@ ejecutar `dotnet ef`.
   coherente con su kardex (`stock_before`/`stock_after`).
 - Borrado en cascada de sesiones, líneas de cotización, líneas de venta,
   movimientos de almacén, historial de estados de equipos, inspecciones y
-  mediciones de visitas, y repuestos de órdenes. El proyecto, la venta o la
-  orden de trabajo asociados a un movimiento se conservan con
-  `ON DELETE SET NULL`; el cliente, la instalación y el artículo de un equipo se
-  conservan con `ON DELETE RESTRICT`.
+  mediciones de visitas, repuestos de órdenes y componentes de sistemas de
+  refrigeración. El cliente, la instalación y el artículo de un equipo se
+  conservan con `ON DELETE RESTRICT`; el proyecto, la venta o la orden de
+  trabajo asociados a un movimiento, y el proyecto, la instalación o el sistema
+  asociados a un documento, también se conservan con `ON DELETE RESTRICT`. La
+  instalación y el responsable de un sistema, y los trabajadores de un
+  documento, usan `ON DELETE SET NULL`.
 - Desactivar un trabajador con cuenta activa devuelve `409`.
 - Desactivar un artículo con existencia devuelve `409`.
 
@@ -846,6 +944,11 @@ Se registran en `audit_logs` los eventos relevantes sin datos sensibles:
 - `work_orders.created`, `work_orders.updated`, `work_orders.scheduled`,
   `work_orders.started`, `work_orders.completed`, `work_orders.cancelled`
 - `work_orders.part_added`, `work_orders.part_removed`
+- `engineering.systems.created`, `engineering.systems.updated`,
+  `engineering.systems.status_changed`, `engineering.systems.component_added`,
+  `engineering.systems.component_updated`, `engineering.systems.component_removed`
+- `engineering.documents.created`, `engineering.documents.updated`,
+  `engineering.documents.status_changed`
 
 Cada registro incluye usuario, correo, IP, user agent, entidad afectada y
 detalle. Los intentos fallidos de login también se registran.
@@ -858,7 +961,7 @@ detalle. Los intentos fallidos de login también se registran.
 dotnet test
 ```
 
-Cobertura actual (106 pruebas):
+Cobertura actual (119 pruebas):
 
 - Política de contraseñas, BCrypt y hash de tokens.
 - Login correcto/incorrecto/cuenta desactivada.
@@ -898,6 +1001,15 @@ Cobertura actual (106 pruebas):
   validación de equipo ajeno o retirado, intervalo personalizado, fechas de
   vigencia, actualización de frecuencia y alcance, activación y bloqueo de
   reactivación vencida, y filtros por vencimiento, frecuencia, equipo y rango.
+- Ingeniería: código automático de sistemas, herencia de proyecto, cliente e
+  instalación, validación de proyecto cancelado, cliente y responsable
+  inactivos, rangos de temperatura y capacidad, transiciones de estado,
+  aprobación con componentes, instalación con instalación válida, inmutabilidad
+  de estados finales y alta, edición y baja de componentes.
+- Documentación técnica: código automático, destinos derivados del sistema y
+  coherencia entre proyecto, instalación y sistema, exigencia de al menos un
+  destino, aprobación con trabajador activo, obsolescencia final, bloqueo de
+  edición tras aprobar y filtros por sistema, estado y búsqueda.
 - Órdenes de trabajo: creación manual y desde plan con herencia de instalación,
   equipo y responsable, reglas de plan activo/vigente y orden preventiva,
   unicidad de orden activa por plan, ciclo `Open → Scheduled → InProgress →
@@ -964,13 +1076,22 @@ Cobertura actual (106 pruebas):
     intención de consumo sin efecto en almacén; completar es el punto de no
     retorno que valida la existencia, congela el costo, genera el kardex y avanza
     el plan en una sola transacción lógica.
+18. **Sistema de refrigeración como diseño trazable.** Vive en el proyecto,
+    conserva sus componentes y su documentación, y solo pasa a instalado cuando
+    se vincula a la instalación real. Después queda inmutable para preservar el
+    diseño aprobado y su ejecución.
+19. **Documento técnico con metadatos y URL.** El backend no almacena binarios:
+    conserva título, tipo, versión, destinos, responsables y vigencia, y
+    referencia el archivo mediante una URL. Así se puede integrar un
+    almacenamiento externo sin acoplar la API.
 
 ### Simplificaciones conocidas
 
 - El código de cliente se autogenera con el patrón `CLI-00001`. En alta
   concurrencia el índice único protege la integridad, pero puede devolver
   `409`; el cliente puede reintentar. Lo mismo aplica a `SOL-`, `COT-`, `CTR-`,
-  `PRY-`, `ART-`, `MOV-`, `VEN-`, `INS-`, `EQP-`, `VIS-`, `MNT-` y `OT-`.
+  `PRY-`, `ART-`, `MOV-`, `VEN-`, `INS-`, `EQP-`, `VIS-`, `MNT-`, `OT-`,
+  `SYS-` y `DOC-`.
 - Los roles del sistema no son editables desde la API; se actualizan por
   seed cuando cambia el catálogo de permisos.
 - El catálogo comercial reutiliza los artículos de almacén: no hay un catálogo
@@ -996,6 +1117,12 @@ Cobertura actual (106 pruebas):
 - Las salidas concurrentes del mismo artículo pueden competir. El *check
   constraint* impide existencias negativas y la API devuelve `409`, pero aún
   no hay bloqueo optimista explícito (por ejemplo, `xmin`).
+- Los documentos técnicos referencian un archivo por URL; no hay carga,
+  descarga ni almacenamiento de binarios en el backend.
+- El vínculo entre un componente y el catálogo de almacén es opcional y manual;
+  no se generan componentes automáticamente a partir del inventario.
+- El control de versiones documental se limita al campo `version`: una nueva
+  versión es un documento nuevo y el anterior se marca como obsoleto.
 - No hay endpoint de consulta de auditoría todavía (los datos ya se
   registran).
 
@@ -1003,6 +1130,7 @@ Cobertura actual (106 pruebas):
 
 ## 11. Siguientes fases
 
-1. Ingeniería y documentación técnica con archivos adjuntos.
+1. Carga y almacenamiento de archivos técnicos (S3/MinIO) con control de
+   versiones y firmas.
 2. Generación automática de órdenes preventivas por calendario y notificaciones.
 3. Endpoint de auditoría, pruebas de integración con Testcontainers y CI/CD.
