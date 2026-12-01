@@ -19,7 +19,7 @@ mantenimiento** y el de **Ingeniería y documentación técnica** definidos en
 - Visitas técnicas e inspecciones de equipos con mediciones.
 - Planes de mantenimiento preventivo y órdenes de trabajo con repuestos.
 - Sistemas de refrigeración con componentes y documentación técnica asociada.
-- Documentación OpenAPI / Swagger UI.
+- Documentación OpenAPI / Swagger UI integrada en el backend (sin frontend dedicado).
 - Migraciones de base de datos y seed inicial.
 
 > **Estado:** Fase 1, Contrataciones, Almacén, Ventas e instalaciones, Equipos
@@ -109,6 +109,7 @@ dotnet run --project src/ChoyERP.Api
 ```
 
 - Swagger UI: <https://localhost:7080/swagger>
+- OpenAPI JSON: <https://localhost:7080/swagger/v1/swagger.json>
 - Health check: <https://localhost:7080/health>
 - API HTTP: <http://localhost:5080>
 
@@ -118,7 +119,8 @@ dotnet run --project src/ChoyERP.Api
 docker compose up --build
 ```
 
-- API: <http://localhost:5080/swagger>
+- API + Swagger UI: <http://localhost:5080/swagger>
+- OpenAPI JSON: <http://localhost:5080/swagger/v1/swagger.json>
 - PostgreSQL: `localhost:5432`
 
 ### Credenciales iniciales (solo desarrollo)

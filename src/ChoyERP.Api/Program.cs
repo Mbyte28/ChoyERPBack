@@ -133,15 +133,16 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-if (app.Environment.IsDevelopment())
+// La API se entrega sin un frontend dedicado. Swagger UI y el documento
+// OpenAPI forman parte del backend para permitir descubrir y probar todos los
+// endpoints también en contenedores/entornos distintos de Development.
+app.UseSwagger();
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "ChoyERP API v1");
-        options.DocumentTitle = "ChoyERP API";
-    });
-}
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "ChoyERP API v1");
+    options.DocumentTitle = "ChoyERP API";
+    options.RoutePrefix = "swagger";
+});
 
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
